@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f3f3ed">
+  <title>Northstar — Service operations</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Primary navigation">
+      <a class="brand" href="#overview"><span class="brand-symbol">n.</span><span>northstar<span class="brand-sub">operations</span></span></a>
+      <div class="sidebar-label">MONITOR</div>
+      <a class="nav-link selected" href="#overview"><span class="nav-glyph">01</span>Overview</a>
+      <a class="nav-link" href="#services"><span class="nav-glyph">02</span>Services</a>
+      <a class="nav-link" href="#activity"><span class="nav-glyph">03</span>Activity</a>
+      <div class="sidebar-rule"></div>
+      <div class="sidebar-caption">YOUR WORKSPACE</div>
+      <div class="workspace"><span class="workspace-mark">P</span><span><b>Platform team</b><small>8 services</small></span><span class="workspace-more">⌄</span></div>
+      <div class="sidebar-bottom"><span class="avatar">MK</span><span><b>Morning brief</b><small>Operations lead</small></span><span class="sidebar-dots">···</span></div>
+    </aside>
+
+    <main id="overview">
+      <header class="topbar"><div class="breadcrumb"><span class="breadcrumb-dot"></span> PLATFORM <span class="slash">/</span> SERVICE HEALTH</div><div class="top-actions"><span class="sync-mark"></span><span>Dataset current through</span><strong id="latestLabel">—</strong><button id="refresh" class="refresh-button" title="Refresh data" aria-label="Refresh data">↻</button></div></header>
+
+      <section class="page-intro">
+        <div><div class="overline">OPERATIONS BRIEF <span>·</span> 08 SERVICES</div><h1>Service overview<span class="title-period">.</span></h1><p>Know where to look before the day gets moving.</p></div>
+        <div class="range-control" aria-label="Reporting period">
+          <div class="range-presets" role="group" aria-label="Choose a reporting period"><button data-days="7" class="preset active">7 days</button><button data-days="14" class="preset">14 days</button><button data-days="30" class="preset">30 days</button></div>
+          <div class="date-fields"><label><span>FROM</span><input id="fromDate" type="date" aria-label="From date"></label><span class="date-arrow">→</span><label><span>TO</span><input id="toDate" type="date" aria-label="To date"></label><button id="applyDates" class="apply-button">Apply</button></div>
+        </div>
+      </section>
+
+      <section class="compare-strip" aria-live="polite"><span class="compare-icon">↔</span><span class="compare-copy">PERIOD COMPARISON</span><span id="compareText">Comparing selected period with the previous equal-length window.</span><span class="compare-window" id="compareWindow">—</span></section>
+
+      <section class="metric-grid" aria-label="Selected period metrics">
+        <article class="metric-card requests-card"><div class="metric-label">REQUESTS <span class="metric-index">01</span></div><div id="requestsValue" class="metric-number">—</div><div class="metric-bottom"><span>Traffic in selected period</span><span id="requestsChange" class="delta">—</span></div><div class="request-decoration" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></article>
+        <article class="metric-card"><div class="metric-label">WEIGHTED ERROR RATE <span class="metric-index">02</span></div><div class="metric-number"><span id="errorValue">—</span><small>%</small></div><div class="metric-bottom"><span>Errors ÷ requests</span><span id="errorChange" class="delta">—</span></div><div class="metric-footnote">All services combined</div></article>
+        <article class="metric-card"><div class="metric-label">ESTIMATED SPEND <span class="metric-index">03</span></div><div id="spendValue" class="metric-number">—</div><div class="metric-bottom"><span>Valid cost records · USD</span><span id="spendChange" class="delta">—</span></div><div class="metric-footnote">Negative source value excluded</div></article>
+      </section>
+
+      <section class="insight" id="signal"><div class="insight-stamp"><span>!</span></div><div class="insight-main"><div class="insight-heading">ATTENTION POINT <span class="insight-pulse"></span></div><p id="signalText">Checking the selected window…</p></div><a href="#services" class="insight-link">Open service list <span>↗</span></a></section>
+
+      <section class="analysis-grid">
+        <article class="surface activity-panel" id="activity"><div class="surface-head"><div><div class="section-label">VOLUME / DAILY</div><h2>Traffic, at a glance</h2></div><div class="chart-legend"><span><i class="legend-volume"></i>Requests</span><span><i class="legend-errors"></i>Errors</span><small>independent scales</small></div></div><div class="chart-summary"><span><b id="chartRequestTotal">—</b> requests</span><span><b id="chartErrorTotal">—</b> errors</span></div><div class="chart-frame"><div class="y-axis"><span id="yTop">—</span><span id="yMid">—</span><span>0</span></div><div class="daily-chart" id="chart"><div class="chart-loading">Loading usage data…</div></div></div><div class="chart-axis" id="chartLabels"></div></article>
+        <article class="surface health-panel"><div class="surface-head"><div><div class="section-label">SERVICE RANKING</div><h2>Error rate</h2></div><span class="ranking-note">selected period</span></div><div class="health-list" id="healthList"></div><div class="health-key"><span><i class="key-stable"></i>Below 1%</span><span><i class="key-watch"></i>Above 1%</span></div></article>
+      </section>
+
+      <section class="surface services-panel" id="services"><div class="services-head"><div><div class="section-label">DETAIL / SERVICE LEVEL</div><h2>Service register <span id="rowCount" class="row-count"></span></h2></div><div class="table-controls"><label class="search-box"><span>⌕</span><input id="searchInput" type="search" placeholder="Find service or region" aria-label="Search services"></label><label class="filter-box"><span class="sr-only">Filter by service</span><select id="serviceFilter"><option value="all">All services</option></select><span class="filter-arrow">⌄</span></label></div></div>
+        <div class="table-scroll"><table><thead><tr><th>SERVICE</th><th>REGION</th><th>REQUESTS</th><th>ERROR RATE</th><th>AVG P95</th><th>SPEND</th><th>REQUEST RHYTHM</th></tr></thead><tbody id="serviceRows"><tr><td colspan="7" class="loading-row">Fetching service data…</td></tr></tbody></table></div>
+        <div class="table-caption"><span id="dataQuality">SOURCE / DAILY USAGE AGGREGATES</span><span>Latency averages use available samples only</span></div>
+      </section>
+
+      <footer><span><b>northstar.</b> Internal operations view</span><span id="footerPeriod">OCTOBER 2026</span></footer>
+    </main>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
