@@ -8,6 +8,7 @@ const dateOptions = { month: 'short', day: 'numeric' };
 
 async function loadData() {
   $('refresh').classList.add('loading');
+  $('refresh').setAttribute('aria-busy', 'true');
   try {
     const response = await fetch('/api/usage', { cache: 'no-store' });
     if (!response.ok) throw new Error(`Usage API returned ${response.status}`);
@@ -26,6 +27,7 @@ async function loadData() {
     $('serviceRows').innerHTML = '<tr><td colspan="7" class="empty-row">The usage API is unavailable.</td></tr>';
   } finally {
     $('refresh').classList.remove('loading');
+    $('refresh').removeAttribute('aria-busy');
   }
 }
 
@@ -95,13 +97,16 @@ function renderDelta(id, current, previous, mode, goodDirection) {
   const node = $(id);
   node.className = 'delta';
   if (previous === undefined || previous === null) {
-    node.textContent = 'No prior data'; node.classList.add('unavailable'); return;
+    node.textContent = 'No prior data'; node.setAttribute('aria-label', 'No previous period data available'); node.classList.add('unavailable'); return;
   }
   const change = current - previous;
   const value = mode === 'points'
     ? `${change >= 0 ? '+' : '−'}${Math.abs(change).toFixed(2)} pp`
     : `${change >= 0 ? '+' : '−'}${Math.abs(previous ? change / previous * 100 : 0).toFixed(1)}%`;
   node.textContent = `${change >= 0 ? '↑' : '↓'} ${value}`;
+  const direction = change === 0 ? 'unchanged' : change > 0 ? 'increased' : 'decreased';
+  const spokenValue = mode === 'points' ? `${Math.abs(change).toFixed(2)} percentage points` : `${Math.abs(previous ? change / previous * 100 : 0).toFixed(1)} percent`;
+  node.setAttribute('aria-label', `${direction} by ${spokenValue} compared with the previous period`);
   if (change === 0) node.classList.add('neutral');
   else node.classList.add((change > 0) === (goodDirection === 'higher') ? 'favorable' : 'unfavorable');
 }
@@ -124,7 +129,10 @@ function renderChart(rows, dates) {
   $('chartErrorTotal').textContent = number.format(daily.reduce((sum, row) => sum + row.errors, 0));
   $('yTop').textContent = compact(maxRequests);
   $('yMid').textContent = compact(maxRequests / 2);
-  $('chart').innerHTML = daily.map((day) => `<div class="day-column" title="${formatDate(day.date)} · ${number.format(day.requests)} requests · ${number.format(day.errors)} errors"><span class="day-bar requests-bar" style="height:${Math.max(2, day.requests / maxRequests * 100)}%"></span><span class="day-bar errors-bar" style="height:${Math.max(2, day.errors / maxErrors * 100)}%"></span></div>`).join('');
+  $('chart').innerHTML = daily.map((day) => `<div class="day-column" aria-hidden="true" title="${formatDate(day.date)} · ${number.format(day.requests)} requests · ${number.format(day.errors)} errors"><span class="day-bar requests-bar" style="height:${Math.max(2, day.requests / maxRequests * 100)}%"></span><span class="day-bar errors-bar" style="height:${Math.max(2, day.errors / maxErrors * 100)}%"></span></div>`).join('');
+  $('chartDescription').textContent = daily.length
+    ? `Daily requests and errors from ${formatDate(daily[0].date)} to ${formatDate(daily.at(-1).date)}. Requests and errors use separate scales. ${daily.map((day) => `${formatDate(day.date)}: ${number.format(day.requests)} requests and ${number.format(day.errors)} errors.`).join(' ')}`
+    : 'No daily request or error data is available for this selection.';
   $('chartLabels').innerHTML = '';
   [0, Math.floor((dates.length - 1) / 2), dates.length - 1].filter((value, index, values) => values.indexOf(value) === index).forEach((index) => {
     const label = document.createElement('span'); label.textContent = formatDate(dates[index]); $('chartLabels').appendChild(label);
@@ -132,23 +140,23 @@ function renderChart(rows, dates) {
 }
 
 function renderHealth(stats) {
-  if (!stats.length) { $('healthList').innerHTML = '<div class="empty-row">No services in this window.</div>'; return; }
+  if (!stats.length) { $('healthList').innerHTML = '<li class="empty-row">No services in this window.</li>'; return; }
   const max = Math.max(0.1, ...stats.map((service) => service.errorRate));
-  $('healthList').innerHTML = stats.map((service, index) => `<div class="health-row"><span class="health-rank">${String(index + 1).padStart(2, '0')}</span><span class="health-name">${escapeHtml(title(service.service))}</span><span class="health-track"><i class="health-fill ${service.errorRate > 1 ? 'watch' : ''}" style="width:${Math.max(3, service.errorRate / max * 100)}%"></i></span><span class="health-value">${service.errorRate.toFixed(2)}%</span></div>`).join('');
+  $('healthList').innerHTML = stats.map((service, index) => `<li class="health-row" aria-label="${escapeHtml(title(service.service))}, ${service.errorRate.toFixed(2)} percent error rate"><span class="health-rank" aria-hidden="true">${String(index + 1).padStart(2, '0')}</span><span class="health-name">${escapeHtml(title(service.service))}</span><span class="health-track" aria-hidden="true"><i class="health-fill ${service.errorRate > 1 ? 'watch' : ''}" style="width:${Math.max(3, service.errorRate / max * 100)}%"></i></span><span class="health-value">${service.errorRate.toFixed(2)}%</span></li>`).join('');
 }
 
 function renderTable(rows) {
   const query = $('searchInput').value.trim().toLowerCase();
   const stats = serviceStats(rows).filter((item) => !query || item.service.includes(query) || item.region.toLowerCase().includes(query));
-  $('rowCount').textContent = String(stats.length).padStart(2, '0');
+  $('rowCount').innerHTML = `<span aria-hidden="true">${String(stats.length).padStart(2, '0')}</span><span class="sr-only">${stats.length} services shown</span>`;
   if (!stats.length) { $('serviceRows').innerHTML = '<tr><td colspan="7" class="empty-row">No services match this search.</td></tr>'; return; }
-  $('serviceRows').innerHTML = stats.map((item) => `<tr><td><div class="service-cell"><span class="service-avatar">${escapeHtml(item.service.slice(0, 1).toUpperCase())}</span><b>${escapeHtml(title(item.service))}</b></div></td><td class="region-cell">${escapeHtml(item.region)}</td><td class="num-cell">${number.format(item.requests)}</td><td class="num-cell"><span class="rate-value ${item.errorRate > 1 ? 'attention' : ''}"><i></i>${item.errorRate.toFixed(2)}%</span></td><td class="num-cell">${item.avgLatency === null ? '—' : `${number.format(Math.round(item.avgLatency))} ms`}</td><td class="num-cell">${dollars.format(item.spend)}</td><td>${sparkline(item.daily)}</td></tr>`).join('');
+  $('serviceRows').innerHTML = stats.map((item) => `<tr><td><div class="service-cell"><span class="service-avatar" aria-hidden="true">${escapeHtml(item.service.slice(0, 1).toUpperCase())}</span><b>${escapeHtml(title(item.service))}</b></div></td><td class="region-cell">${escapeHtml(item.region)}</td><td class="num-cell">${number.format(item.requests)}</td><td class="num-cell"><span class="rate-value ${item.errorRate > 1 ? 'attention' : ''}"><i aria-hidden="true"></i>${item.errorRate.toFixed(2)}%</span></td><td class="num-cell">${item.avgLatency === null ? 'Not available' : `${number.format(Math.round(item.avgLatency))} ms`}</td><td class="num-cell">${dollars.format(item.spend)}</td><td>${sparkline(item.daily)}</td></tr>`).join('');
 }
 
 function sparkline(rows) {
   const max = Math.max(1, ...rows.map((row) => row.requests));
   const points = rows.map((row, index) => `${rows.length < 2 ? 33 : index * 66 / (rows.length - 1)},${18 - row.requests / max * 15}`).join(' ');
-  return `<svg class="sparkline" viewBox="0 0 66 20" preserveAspectRatio="none" aria-label="Request volume during selected dates"><polyline points="${points}" fill="none" stroke="#418d70" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`;
+  return `<svg class="sparkline" viewBox="0 0 66 20" preserveAspectRatio="none" aria-hidden="true" focusable="false"><polyline points="${points}" fill="none" stroke="#418d70" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`;
 }
 
 function uniqueDates(rows) { return [...new Set(rows.map((row) => row.date))].sort(); }
@@ -165,7 +173,11 @@ document.querySelectorAll('.preset').forEach((button) => button.addEventListener
   windowEnd = dates.at(-1);
   windowStart = shiftDate(windowEnd, -(Number(button.dataset.days) - 1));
   if (windowStart < dates[0]) windowStart = dates[0];
-  document.querySelectorAll('.preset').forEach((item) => item.classList.toggle('active', item === button));
+  document.querySelectorAll('.preset').forEach((item) => {
+    const active = item === button;
+    item.classList.toggle('active', active);
+    item.setAttribute('aria-pressed', String(active));
+  });
   render();
 }));
 $('applyDates').addEventListener('click', () => {
@@ -177,11 +189,22 @@ $('applyDates').addEventListener('click', () => {
     $('fromDate').reportValidity(); return;
   }
   $('fromDate').setCustomValidity(''); windowStart = from; windowEnd = to;
-  document.querySelectorAll('.preset').forEach((item) => item.classList.remove('active'));
+  document.querySelectorAll('.preset').forEach((item) => { item.classList.remove('active'); item.setAttribute('aria-pressed', 'false'); });
   render();
 });
 $('fromDate').addEventListener('input', () => $('fromDate').setCustomValidity(''));
 $('serviceFilter').addEventListener('change', render);
 $('searchInput').addEventListener('input', render);
 $('refresh').addEventListener('click', loadData);
+function syncSectionNavigation() {
+  const target = window.location.hash || '#main-content';
+  document.querySelectorAll('.nav-link').forEach((link) => {
+    const current = link.getAttribute('href') === target;
+    link.classList.toggle('selected', current);
+    if (current) link.setAttribute('aria-current', 'location');
+    else link.removeAttribute('aria-current');
+  });
+}
+window.addEventListener('hashchange', syncSectionNavigation);
+syncSectionNavigation();
 loadData();

@@ -18,6 +18,12 @@ The repository includes a Dockerfile. In Render, create a **New → Web Service*
 
 Render publishes the service at an `onrender.com` URL and can redeploy it when you push updates to the selected branch.
 
+The page title, description, favicon, app icons, manifest, and social preview are included. After changing their artwork, regenerate the PNG assets with `powershell -ExecutionPolicy Bypass -File .\scripts\generate-brand-assets.ps1`. The canonical and social URLs in `index.html` currently use `https://northstar-service-operations.onrender.com/`.
+
+## Accessibility
+
+The dashboard includes a skip link, labeled date and search controls, keyboard focus indicators, responsive section navigation, semantic headings and table headers, and a text description for the daily chart. Reduced-motion preferences are respected.
+
 ## Use
 
 - Choose 7, 14, or 30 days, or enter a custom start and end date.

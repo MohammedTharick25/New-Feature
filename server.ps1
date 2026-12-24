@@ -28,7 +28,14 @@ try {
           $status = '404 Not Found'; $bytes = [System.Text.Encoding]::UTF8.GetBytes('Not found'); $contentType = 'text/plain; charset=utf-8'
         } else {
           $extension = [System.IO.Path]::GetExtension($file)
-          $contentType = switch ($extension) { '.css' { 'text/css; charset=utf-8' } '.js' { 'text/javascript; charset=utf-8' } default { 'text/html; charset=utf-8' } }
+          $contentType = switch ($extension.ToLowerInvariant()) {
+            '.css' { 'text/css; charset=utf-8' }
+            '.js' { 'text/javascript; charset=utf-8' }
+            '.svg' { 'image/svg+xml' }
+            '.png' { 'image/png' }
+            '.webmanifest' { 'application/manifest+json; charset=utf-8' }
+            default { 'text/html; charset=utf-8' }
+          }
           $bytes = [System.IO.File]::ReadAllBytes($file)
         }
       }
