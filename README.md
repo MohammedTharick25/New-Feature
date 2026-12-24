@@ -12,6 +12,12 @@ powershell -ExecutionPolicy Bypass -File .\server.ps1
 
 Open [http://localhost:5173](http://localhost:5173). Press Ctrl+C in the terminal to stop the server.
 
+## Deploy on Render
+
+The repository includes a Dockerfile. In Render, create a **New → Web Service**, connect this Git repository, select the branch to deploy, and set **Language** to **Docker**. Keep the Dockerfile path as `./Dockerfile`, then create the service. The app reads Render's `PORT` setting and listens on all interfaces. You can use `/api/usage` as the health check path.
+
+Render publishes the service at an `onrender.com` URL and can redeploy it when you push updates to the selected branch.
+
 ## Use
 
 - Choose 7, 14, or 30 days, or enter a custom start and end date.

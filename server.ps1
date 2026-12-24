@@ -1,8 +1,10 @@
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'data.ps1')
-$listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 5173)
+$port = 5173
+if (-not [string]::IsNullOrWhiteSpace($env:PORT)) { $port = [int]$env:PORT }
+$listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Any, $port)
 $listener.Start()
-Write-Host 'Service Atlas is running at http://localhost:5173/'
+Write-Host "Service Atlas is listening on port $port"
 Write-Host 'Press Ctrl+C to stop.'
 
 try {
